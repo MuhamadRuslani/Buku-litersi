@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mengenal Literasi Digital</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=JetBrains+Mono:wght@500&family=Public+Sans:wght@400;500;600&display=swap">
+<style>
+/* Konsep tata letak: satu lembar buku digital di tengah layar, halaman bergeser ke samping (scroll-snap), navigasi menempel di bawah. */
+:root {
+  --bg: #edf3f1;
+  --sheet: #fbfdfc;
+  --ink: #12262b;
+  --muted: #506469;
+  --line: #cddad6;
+  --accent: #0a7c6e;
+  --accent-ink: #ffffff;
+  --accent-soft: #d9eeea;
+  --mark: #ffd76a;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Public Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b1517;
+    --sheet: #121f22;
+    --ink: #e6f0ee;
+    --muted: #9db3af;
+    --line: #26393c;
+    --accent: #3fd0b4;
+    --accent-ink: #06201b;
+    --accent-soft: #16363a;
+    --mark: #6e5513;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b1517;
+  --sheet: #121f22;
+  --ink: #e6f0ee;
+  --muted: #9db3af;
+  --line: #26393c;
+  --accent: #3fd0b4;
+  --accent-ink: #06201b;
+  --accent-soft: #16363a;
+  --mark: #6e5513;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  -webkit-text-size-adjust: 100%;
+}
+h1, h2, h3, p, ul, ol { margin: 0; }
+strong { font-weight: 600; }
+
+.shell {
+  max-width: 780px;
+  margin-inline: auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 1.25rem 0;
+}
+
+/* Buku: deretan halaman yang bergeser ke samping */
+.book {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.book::-webkit-scrollbar { display: none; }
+.page {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  padding: clamp(1.25rem, 5vw, 2.75rem);
+}
+.page-foot {
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font: 500 0.78rem/1 var(--font-mono);
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+/* Tipografi */
+.head { display: grid; gap: 0.4rem; }
+.eyebrow {
+  font: 500 0.78rem/1.2 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+h2 {
+  font: 800 clamp(1.7rem, 6vw, 2.5rem)/1.1 var(--font-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+h3 {
+  margin-top: 0.5rem;
+  font: 700 1.2rem/1.3 var(--font-display);
+  text-wrap: balance;
+}
+.page p { max-width: 65ch; }
+.lead { font-size: 1.16rem; line-height: 1.65; }
+
+/* Daftar */
+.list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.8rem;
+  max-width: 65ch;
+}
+.list li { position: relative; }
+ul.list li { padding-left: 1.6rem; }
+ul.list li::before {
+  content: "";
+  position: absolute;
+  left: 0.1rem;
+  top: 0.65em;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--accent);
+  border-radius: 1px;
+}
+ol.list { counter-reset: n; }
+ol.list li { counter-increment: n; padding-left: 2.5rem; }
+ol.list li::before {
+  content: counter(n);
+  position: absolute;
+  left: 0;
+  top: 0.12em;
+  width: 1.65rem;
+  height: 1.65rem;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: 600 0.82rem/1 var(--font-mono);
+}
+.term { display: block; font: 700 1.05rem/1.4 var(--font-display); }
+
+/* Kotak "cek dulu" */
+.check {
+  display: grid;
+  gap: 0.7rem;
+  padding: 1rem 1.15rem 1.1rem;
+  background: var(--accent-soft);
+  border-radius: 6px;
+}
+.check ol.list { gap: 0.5rem; }
+.check ol.list li::before { background: var(--sheet); }
+
+/* Sampul */
+.cover { gap: 1.4rem; }
+.cover-top { display: grid; gap: 0.3rem; }
+.tagline { color: var(--muted); font-size: 0.95rem; }
+.mark-art { width: clamp(120px, 34vw, 168px); height: auto; display: block; }
+.mark-art .pg { stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+.mark-art .pg-a { fill: var(--accent-soft); }
+.mark-art .pg-b { fill: var(--sheet); }
+.mark-art .spine { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.mark-art .ln { fill: none; stroke: var(--muted); stroke-width: 2.5; stroke-linecap: round; }
+.mark-art .arc { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
+.mark-art .dot { fill: var(--accent); }
+.cover h1 {
+  font: 800 clamp(2.4rem, 10.5vw, 4.4rem)/0.98 var(--font-display);
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.hl {
+  background: linear-gradient(transparent 60%, var(--mark) 60%);
+  padding: 0 0.08em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.subtitle { font: 600 1.1rem/1.45 var(--font-display); max-width: 34ch; }
+.byline { display: grid; gap: 0.15rem; }
+.byline .label {
+  font: 500 0.78rem/1.2 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.byline .name { font: 700 1.4rem/1.3 var(--font-display); }
+.byline .meta { color: var(--muted); font-size: 0.97rem; line-height: 1.55; }
+
+/* Penutup */
+.quote {
+  padding-top: 1.1rem;
+  border-top: 3px solid var(--accent);
+  font: 700 clamp(1.3rem, 4.6vw, 1.8rem)/1.3 var(--font-display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.thanks {
+  font: 500 0.85rem/1.2 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Kata pengantar */
+.sign { margin-top: 0.75rem; margin-left: auto; display: grid; gap: 0.15rem; }
+.sign .place { color: var(--muted); font-size: 0.95rem; }
+.sign .who { margin-top: 2.4rem; font: 700 1.2rem/1.3 var(--font-display); }
+
+/* Navigasi */
+.nav {
+  position: sticky;
+  bottom: 0;
+  margin-top: 1.25rem;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.nav-in {
+  max-width: 780px;
+  margin-inline: auto;
+  padding: 0.55rem max(16px, env(safe-area-inset-right, 0px)) 0.75rem max(16px, env(safe-area-inset-left, 0px));
+  display: grid;
+  gap: 0.35rem;
+}
+.segs { display: flex; gap: 4px; }
+.seg {
+  flex: 1;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  position: relative;
+  cursor: pointer;
+}
+.seg::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 9px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.seg.on::before { background: var(--accent); }
+.nav-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.75rem;
+}
+.count { font: 500 0.9rem/1 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.count b { color: var(--ink); font-weight: 600; }
+.btn {
+  min-height: 44px;
+  padding: 0 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--sheet);
+  color: var(--ink);
+  font: 600 0.95rem/1 var(--font-body);
+  cursor: pointer;
+}
+.btn svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.btn.prev { justify-self: start; }
+.btn.next { justify-self: end; background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.btn:focus-visible, .seg:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main class="shell">
+  <div class="book" id="book" aria-label="E-book Mengenal Literasi Digital">
+
+    <!-- Halaman 1: sampul -->
+    <section class="page cover" aria-label="Halaman 1: Sampul">
+      <div class="cover-top">
+        <p class="eyebrow">E-Book Digital</p>
+        <p class="tagline">Belajar &bull; Memahami &bull; Berkarya</p>
+      </div>
+      <svg class="mark-art" viewBox="0 0 160 108" role="img" aria-label="Buku terbuka dengan simbol sinyal di atasnya">
+        <path class="arc" d="M68 40 A12 12 0 0 1 92 40"/>
+        <path class="arc" d="M56 40 A24 24 0 0 1 104 40"/>
+        <path class="arc" d="M44 40 A36 36 0 0 1 116 40"/>
+        <circle class="dot" cx="80" cy="40" r="4"/>
+        <path class="pg pg-a" d="M80 100 C62 90 32 88 12 94 L12 50 C32 44 62 46 80 58 Z"/>
+        <path class="pg pg-b" d="M80 100 C98 90 128 88 148 94 L148 50 C128 44 98 46 80 58 Z"/>
+        <path class="spine" d="M80 58 L80 100"/>
+        <path class="ln" d="M24 63 C40 59 56 61 70 69"/>
+        <path class="ln" d="M24 75 C40 71 56 73 70 81"/>
+        <path class="ln" d="M136 63 C120 59 104 61 90 69"/>
+        <path class="ln" d="M136 75 C120 71 104 73 90 81"/>
+      </svg>
+      <h1>Mengenal Literasi <span class="hl">Digital</span></h1>
+      <p class="subtitle">Memahami, Menggunakan, dan Berkarya Secara Bijak di Dunia Digital</p>
+      <div class="byline">
+        <p class="label">Disusun oleh</p>
+        <p class="name">Muhamad Ruslani</p>
+        <p class="meta">Program Studi Bisnis Digital<br>Institut Teknologi dan Bisnis Visi Nusantara Bogor</p>
+      </div>
+      <footer class="page-foot"><span>Muhamad Ruslani</span><span>01 / 06</span></footer>
+    </section>
+
+    <!-- Halaman 2: kata pengantar -->
+    <section class="page" aria-label="Halaman 2: Kata Pengantar">
+      <div class="head">
+        <p class="eyebrow">Sebelum membaca</p>
+        <h2>Kata Pengantar</h2>
+      </div>
+      <p class="lead">Puji syukur penulis panjatkan ke hadirat Allah SWT atas rahmat dan karunia-Nya, sehingga e-book berjudul &ldquo;Mengenal Literasi Digital&rdquo; ini dapat diselesaikan.</p>
+      <p>E-book ini dibuat sebagai bahan belajar sederhana tentang apa itu literasi digital, empat pilarnya, serta manfaat dan cara meningkatkannya. Isinya disusun dengan bahasa yang mudah dipahami supaya bisa dibaca siapa saja, terutama sesama mahasiswa.</p>
+      <p>Penulis menyadari bahwa e-book ini masih jauh dari sempurna. Karena itu, kritik dan saran dari pembaca sangat diharapkan. Semoga e-book ini bermanfaat dan menjadi pengingat untuk selalu bijak di dunia digital.</p>
+      <div class="sign">
+        <p class="place">Bogor, 20 Desember 2026</p>
+        <p class="role">Penulis,</p>
+        <p class="who">Muhamad Ruslani</p>
+      </div>
+      <footer class="page-foot"><span>Muhamad Ruslani</span><span>02 / 06</span></footer>
+    </section>
+
+    <!-- Halaman 3: Bab 1 -->
+    <section class="page" aria-label="Halaman 3: Bab 1, Pengertian Literasi Digital">
+      <div class="head">
+        <p class="eyebrow">Bab 1</p>
+        <h2>Pengertian Literasi Digital</h2>
+      </div>
+      <p class="lead">Literasi digital adalah kemampuan untuk mencari, memahami, menilai, menggunakan, dan membuat informasi lewat teknologi digital dengan cara yang cerdas, kritis, aman, dan bertanggung jawab.</p>
+      <p>Mudahnya, literasi digital bukan sekadar bisa memakai HP atau internet. Orang yang melek digital tahu mana informasi yang benar, tahu cara menjaga data pribadinya, dan tetap sopan saat berkomunikasi di media sosial.</p>
+      <p>Kita memakai literasi digital setiap hari: saat membaca berita di media sosial, belajar secara online, berjualan di marketplace, atau mengerjakan tugas kuliah dengan bantuan internet dan AI.</p>
+      <h3>Mengapa Literasi Digital Itu Penting?</h3>
+      <p>Informasi di internet sangat banyak dan tidak semuanya benar. Tanpa literasi digital, kita mudah percaya pada hoaks, tertipu penipuan online, atau tanpa sadar menyebarkan data pribadi. Bagi mahasiswa Bisnis Digital, kemampuan ini juga menjadi bekal untuk berbisnis online dengan jujur dan dipercaya pelanggan.</p>
+      <footer class="page-foot"><span>Muhamad Ruslani</span><span>03 / 06</span></footer>
+    </section>
+
+    <!-- Halaman 4: Bab 2 -->
+    <section class="page" aria-label="Halaman 4: Bab 2, Pilar Literasi Digital">
+      <div class="head">
+        <p class="eyebrow">Bab 2</p>
+        <h2>Pilar Literasi Digital</h2>
+      </div>
+      <p>Program literasi digital nasional di Indonesia membagi literasi digital ke dalam empat pilar:</p>
+      <ol class="list">
+        <li><span class="term">Kecakapan Digital</span>Kemampuan memakai perangkat dan aplikasi digital, misalnya mencari informasi, membuat konten, dan berjualan di marketplace.</li>
+        <li><span class="term">Etika Digital</span>Kemampuan bersikap sopan, menghargai orang lain, dan tidak menyebarkan ujaran kebencian maupun hoaks.</li>
+        <li><span class="term">Keamanan Digital</span>Kemampuan menjaga data pribadi, kata sandi, dan akun dari penipuan serta peretasan.</li>
+        <li><span class="term">Budaya Digital</span>Kemampuan membawa nilai-nilai bangsa, seperti gotong royong dan toleransi, ke dalam pergaulan di ruang digital.</li>
+      </ol>
+      <h3>Penyebab Rendahnya Literasi Digital</h3>
+      <ul class="list">
+        <li>Hanya membaca judul tanpa membaca isi berita sampai selesai.</li>
+        <li>Langsung membagikan informasi tanpa mengecek kebenarannya.</li>
+        <li>Kurang paham cara menjaga data pribadi dan kata sandi.</li>
+        <li>Terlalu cepat percaya pada tawaran yang tampak menguntungkan.</li>
+        <li>Belum terbiasa mengecek sumber dan tanggal sebuah informasi.</li>
+      </ul>
+      <div class="check">
+        <p class="eyebrow">Cek dulu sebelum membagikan</p>
+        <ol class="list">
+          <li>Siapa yang menulis atau membuatnya?</li>
+          <li>Kapan informasi ini dibuat?</li>
+          <li>Apakah ada sumber yang bisa dicek?</li>
+          <li>Apa tujuan informasi ini disebarkan?</li>
+        </ol>
+      </div>
+      <footer class="page-foot"><span>Muhamad Ruslani</span><span>04 / 06</span></footer>
+    </section>
+
+    <!-- Halaman 5: Bab 3 -->
+    <section class="page" aria-label="Halaman 5: Bab 3, Manfaat dan Cara Meningkatkan Literasi Digital">
+      <div class="head">
+        <p class="eyebrow">Bab 3</p>
+        <h2>Manfaat dan Cara Meningkatkannya</h2>
+      </div>
+      <h3>Manfaat Literasi Digital</h3>
+      <ol class="list">
+        <li>Terhindar dari hoaks dan informasi palsu.</li>
+        <li>Lebih aman dari penipuan dan kejahatan online.</li>
+        <li>Belajar dan bekerja menjadi lebih cepat dan produktif.</li>
+        <li>Peluang usaha online terbuka lebih lebar.</li>
+        <li>Komunikasi di media sosial menjadi lebih sopan dan sehat.</li>
+      </ol>
+      <h3>Cara Meningkatkan Literasi Digital</h3>
+      <ol class="list">
+        <li>Cek sumber dan tanggal sebelum percaya pada sebuah informasi.</li>
+        <li>Bandingkan dengan minimal dua sumber terpercaya atau situs cek fakta.</li>
+        <li>Gunakan kata sandi yang kuat dan aktifkan verifikasi dua langkah.</li>
+        <li>Jangan membagikan data pribadi, seperti kode OTP dan nomor KTP, kepada sembarang orang.</li>
+        <li>Pikirkan dampaknya sebelum menulis komentar atau membagikan konten.</li>
+        <li>Gunakan internet dan AI dengan bijak, selalu cantumkan sumber, dan buat karya sendiri.</li>
+      </ol>
+      <p>Dengan membiasakan langkah-langkah ini, kita bisa memanfaatkan dunia digital dengan lebih aman, cerdas, dan bermanfaat.</p>
+      <footer class="page-foot"><span>Muhamad Ruslani</span><span>05 / 06</span></footer>
+    </section>
+
+    <!-- Halaman 6: penutup -->
+    <section class="page" aria-label="Halaman 6: Kesimpulan dan Penutup">
+      <div class="head">
+        <p class="eyebrow">Penutup</p>
+        <h2>Kesimpulan &amp; Penutup</h2>
+      </div>
+      <p class="lead">Literasi digital adalah kemampuan memakai teknologi digital secara cerdas, kritis, aman, dan bertanggung jawab. Kemampuan ini mencakup empat hal: kecakapan, etika, keamanan, dan budaya digital.</p>
+      <p>Sebagai mahasiswa Bisnis Digital, kita hidup dan bekerja di dunia online. Karena itu kita perlu terbiasa mengecek informasi, menjaga data pribadi, dan bersikap sopan, supaya dipercaya orang lain dan bisa berkarya dengan tenang.</p>
+      <p class="quote">&ldquo;Gunakan teknologi dengan cerdas, periksa sebelum percaya, dan bagikan hal yang bermanfaat.&rdquo;</p>
+      <p class="thanks">Terima kasih telah membaca</p>
+      <footer class="page-foot"><span>Muhamad Ruslani</span><span>06 / 06</span></footer>
+    </section>
+
+  </div>
+</main>
+
+<nav class="nav" aria-label="Navigasi halaman">
+  <div class="nav-in">
+    <div class="segs">
+      <button class="seg on" type="button" aria-label="Ke halaman 1" aria-current="true"></button>
+      <button class="seg" type="button" aria-label="Ke halaman 2"></button>
+      <button class="seg" type="button" aria-label="Ke halaman 3"></button>
+      <button class="seg" type="button" aria-label="Ke halaman 4"></button>
+      <button class="seg" type="button" aria-label="Ke halaman 5"></button>
+      <button class="seg" type="button" aria-label="Ke halaman 6"></button>
+    </div>
+    <div class="nav-row">
+      <button class="btn prev" id="prev" type="button" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Sebelumnya
+      </button>
+      <span class="count" aria-live="polite"><b id="cur">1</b> / 6</span>
+      <button class="btn next" id="next" type="button">
+        Berikutnya<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<script>
+(function () {
+  var book = document.getElementById('book');
+  var pages = Array.prototype.slice.call(book.querySelectorAll('.page'));
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+  var cur = document.getElementById('cur');
+  var segs = Array.prototype.slice.call(document.querySelectorAll('.seg'));
+  var idx = 0;
+  var target = 0;
+  var settle = 0;
+  var raf = 0;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function go(i) {
+    i = Math.max(0, Math.min(pages.length - 1, i));
+    target = i;
+    pages[i].scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', inline: 'start', block: 'start' });
+  }
+
+  function sync() {
+    var w = book.clientWidth || 1;
+    idx = Math.max(0, Math.min(pages.length - 1, Math.round(book.scrollLeft / w)));
+    cur.textContent = String(idx + 1);
+    prev.disabled = idx === 0;
+    next.disabled = idx === pages.length - 1;
+    segs.forEach(function (s, i) {
+      s.classList.toggle('on', i <= idx);
+      if (i === idx) { s.setAttribute('aria-current', 'true'); } else { s.removeAttribute('aria-current'); }
+    });
+  }
+
+  prev.addEventListener('click', function () { go(target - 1); });
+  next.addEventListener('click', function () { go(target + 1); });
+  segs.forEach(function (s, i) { s.addEventListener('click', function () { go(i); }); });
+
+  book.addEventListener('scroll', function () {
+    clearTimeout(settle);
+    settle = setTimeout(function () { target = idx; }, 140);
+    if (raf) { return; }
+    raf = requestAnimationFrame(function () { raf = 0; sync(); });
+  }, { passive: true });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) { return; }
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(target + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); go(target - 1); }
+  });
+
+  window.addEventListener('resize', function () { book.scrollLeft = idx * book.clientWidth; });
+
+  sync();
+})();
+</script>
+</body>
+</html>
